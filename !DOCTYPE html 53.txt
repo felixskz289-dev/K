@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#c62828">
+<title>HSKK 3.0 中级 Trainer</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f5f5; color: #222; padding-bottom: 70px;
+  }
+  header {
+    background: linear-gradient(135deg, #c62828, #e53935);
+    color: white; padding: 16px; text-align: center;
+    position: sticky; top: 0; z-index: 10;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header .sub { font-size: 13px; opacity: .9; margin-top: 4px; }
+  .screen { display: none; padding: 16px; max-width: 720px; margin: 0 auto; }
+  .screen.active { display: block; }
+  .menu-btn {
+    display: block; width: 100%; padding: 18px; margin: 10px 0;
+    background: white; border: none; border-radius: 14px;
+    font-size: 17px; text-align: left; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,.08); transition: transform .1s;
+  }
+  .menu-btn:active { transform: scale(.98); }
+  .menu-btn .icon { font-size: 22px; margin-right: 12px; vertical-align: middle; }
+  .menu-btn .label { vertical-align: middle; }
+  .card {
+    background: white; border-radius: 14px; padding: 18px;
+    margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.08);
+  }
+  .task-text { font-size: 20px; line-height: 1.5; margin: 10px 0; }
+  .task-text.zh { font-size: 24px; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .hint { font-size: 13px; color: #888; margin: 4px 0; }
+  .btn {
+    display: inline-block; padding: 12px 20px; border: none; border-radius: 10px;
+    font-size: 15px; cursor: pointer; margin: 4px 4px 4px 0;
+    font-weight: 500; transition: opacity .15s;
+  }
+  .btn:active { opacity: .7; }
+  .btn-primary { background: #c62828; color: white; }
+  .btn-secondary { background: #e0e0e0; color: #333; }
+  .btn-success { background: #2e7d32; color: white; }
+  .btn-warn { background: #f57c00; color: white; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-block { display: block; width: 100%; margin: 8px 0; }
+  .timer { font-size: 28px; font-weight: 700; color: #c62828; text-align: center; margin: 10px 0; }
+  .timer.running { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+  .recognition { background: #fff9e6; border-left: 4px solid #ffc107; padding: 12px; border-radius: 8px; margin: 10px 0; font-size: 15px; white-space: pre-wrap; }
+  .score { font-size: 36px; font-weight: 700; text-align: center; margin: 10px 0; }
+  .score.excellent { color: #2e7d32; }
+  .score.good { color: #f57c00; }
+  .score.bad { color: #c62828; }
+  .progress-bar { width: 100%; height: 12px; background: #e0e0e0; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; background: #2e7d32; transition: width .3s; }
+  .footer-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: white;
+    display: flex; border-top: 1px solid #e0e0e0; z-index: 20;
+  }
+  .footer-nav button {
+    flex: 1; padding: 14px 0; border: none; background: none;
+    font-size: 12px; cursor: pointer; color: #666;
+  }
+  .footer-nav button.active { color: #c62828; font-weight: 600; }
+  .footer-nav .ico { display: block; font-size: 20px; margin-bottom: 2px; }
+  img.task-img { max-width: 100%; border-radius: 10px; margin: 10px 0; }
+  .vocab-word { font-size: 48px; text-align: center; margin: 20px 0; }
+  .vocab-pinyin { font-size: 20px; text-align: center; color: #666; }
+  .vocab-detail { font-size: 17px; line-height: 1.6; margin-top: 16px; }
+  .session-list { font-size: 14px; }
+  .session-list .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+  #rec-order-status { text-align: center; font-size: 14px; color: #666; margin: 8px 0; }
+  .hidden { display: none !important; }
+  .info-badge { display: inline-block; background: #e3f2fd; color: #1976d2; padding: 3px 10px; border-radius: 12px; font-size: 12px; margin: 2px; }
+  .missing-chars { background: #ffebee; color: #c62828; padding: 2px 6px; border-radius: 4px; margin: 2px; display: inline-block; font-size: 18px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>HSKK 3.0 中级</h1>
+  <div class="sub">Тренажёр устного экзамена · новый формат</div>
+</header>
+
+<!-- ========== МЕНЮ ========== -->
+<div id="menu" class="screen active">
+  <button class="menu-btn" onclick="go('repeat')">
+    <span class="icon">🔊</span><span class="label">听后重复 · Повторение за диктором</span>
+  </button>
+  <button class="menu-btn" onclick="go('answer')">
+    <span class="icon">❓</span><span class="label">听后回答 · Ответы на вопросы</span>
+  </button>
+  <button class="menu-btn" onclick="go('picture')">
+    <span class="icon">🖼</span><span class="label">看图说话 · Монолог по картинке</span>
+  </button>
+  <button class="menu-btn" onclick="go('vocab')">
+    <span class="icon">📚</span><span class="label">词汇 · Лексика HSK 3.0</span>
+  </button>
+  <button class="menu-btn" onclick="go('progress')">
+    <span class="icon">📊</span><span class="label">进度 · Прогресс</span>
+  </button>
+  <div class="card" style="margin-top: 20px; font-size: 13px; color: #666; line-height: 1.6;">
+    <strong>Как пользоваться:</strong><br>
+    1. Нажми ▶ чтобы услышать задание<br>
+    2. Нажми 🎙 Записать — говори по-китайски<br>
+    3. ⏹ Стоп → подожди распознавание<br>
+    4. Нажми ✔ Проверить — увидишь балл и ошибки<br><br>
+    <strong>Требуется:</strong> Chrome / Edge / Safari. Микрофон — разрешить.
+  </div>
+</div>
+
+<!-- ========== 听后重复 ========== -->
+<div id="repeat" class="screen">
+  <div class="card">
+    <div class="hint" id="repeat-progress">1 / 10</div>
+    <div class="task-text zh" id="repeat-text">—</div>
+    <button class="btn btn-secondary btn-block" onclick="playRepeatAudio()">▶ Прослушать</button>
+    <button class="btn btn-primary btn-block" id="repeat-rec-btn" onclick="toggleRecording('repeat')">🎙 Записать</button>
+    <div class="timer hidden" id="repeat-timer"></div>
+    <div class="recognition hidden" id="repeat-recognized"></div>
+    <button class="btn btn-success btn-block hidden" id="repeat-check-btn" onclick="checkRepeat()">✔ Проверить</button>
+    <button class="btn btn-secondary btn-block" onclick="nextRepeat()">▶ Следующее задание</button>
+    <div id="repeat-result"></div>
+  </div>
+  <button class="btn btn-secondary btn-block" onclick="go('menu')">← В меню</button>
+</div>
+
+<!-- ========== 听后回答 ========== -->
+<div id="answer" class="screen">
+  <div class="card">
+    <div class="hint" id="answer-progress">1 / 5</div>
+    <div class="task-text" id="answer-question">—</div>
+    <div class="hint" id="answer-keywords"></div>
+    <button class="btn btn-secondary btn-block" onclick="playAnswerAudio()">▶ Вопрос (аудио)</button>
+    <button class="btn btn-primary btn-block" id="answer-rec-btn" onclick="toggleRecording('answer')">🎙 Записать ответ</button>
+    <div class="timer hidden" id="answer-timer"></div>
+    <div class="recognition hidden" id="answer-recognized"></div>
+    <button class="btn btn-success btn-block hidden" id="answer-check-btn" onclick="checkAnswer()">✔ Проверить</button>
+    <button class="btn btn-secondary btn-block" onclick="nextAnswer()">▶ Следующий вопрос</button>
+    <div id="answer-result"></div>
+  </div>
+  <button class="btn btn-secondary btn-block" onclick="go('menu')">← В меню</button>
+</div>
+
+<!-- ========== 看图说话 ========== -->
+<div id="picture" class="screen">
+  <div class="card">
+    <div class="hint" id="picture-progress">1 / 3</div>
+    <img class="task-img" id="picture-img" alt="图片" onerror="this.style.display='none'">
+    <div class="task-text" id="picture-prompt">—</div>
+    <div class="hint" id="picture-keywords"></div>
+    <button class="btn btn-primary btn-block" id="picture-rec-btn" onclick="toggleRecording('picture')">🎙 Записать монолог</button>
+    <div class="timer hidden" id="picture-timer"></div>
+    <div class="recognition hidden" id="picture-recognized"></div>
+    <button class="btn btn-success btn-block hidden" id="picture-check-btn" onclick="checkPicture()">✔ Проверить</button>
+    <button class="btn btn-secondary btn-block" onclick="nextPicture()">▶ Следующая картинка</button>
+    <div id="picture-result"></div>
+  </div>
+  <button class="btn btn-secondary btn-block" onclick="go('menu')">← В меню</button>
+</div>
+
+<!-- ========== 词汇 ========== -->
+<div id="vocab" class="screen">
+  <div class="card">
+    <div class="hint" id="vocab-progress">1 / N</div>
+    <div class="vocab-word" id="vocab-word">—</div>
+    <div class="vocab-pinyin hidden" id="vocab-pinyin"></div>
+    <div class="vocab-detail hidden" id="vocab-detail"></div>
+    <button class="btn btn-secondary btn-block" id="vocab-show-btn" onclick="showVocab()">Показать перевод</button>
+    <div id="vocab-actions" class="hidden">
+      <button class="btn btn-success btn-block" onclick="markVocab(true)">✔ Знаю</button>
+      <button class="btn btn-warn btn-block" onclick="markVocab(false)">↻ Повторить</button>
+    </div>
+    <button class="btn btn-secondary btn-block" onclick="go('menu')">← В меню</button>
+  </div>
+</div>
+
+<!-- ========== 进度 ========== -->
+<div id="progress" class="screen">
+  <div class="card">
+    <h3 style="margin-top:0">📊 Общая статистика</h3>
+    <div id="progress-stats"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">📈 Средние баллы</h3>
+    <div id="progress-averages"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">📝 История</h3>
+    <div class="session-list" id="progress-history"></div>
+  </div>
+  <button class="btn btn-warn btn-block" onclick="resetProgress()">🗑 Сбросить прогресс</button>
+  <button class="btn btn-secondary btn-block" onclick="go('menu')">← В меню</button>
+</div>
+
+<!-- ========== Нижняя навигация ========== -->
+<div class="footer-nav">
+  <button onclick="go('menu')" id="nav-menu"><span class="ico">🏠</span>Меню</button>
+  <button onclick="go('vocab')" id="nav-vocab"><span class="ico">📚</span>Слова</button>
+  <button onclick="go('progress')" id="nav-progress"><span class="ico">📊</span>Прогресс</button>
+</div>
+
+<script>
+// ============ КОНТЕНТ ============
+
+const REPEAT_TASKS = [
+  { text: "我昨天去图书馆借了三本书。", hsk: 4 },
+  { text: "虽然天气很冷，但是大家还是坚持锻炼。", hsk: 4 },
+  { text: "他因为工作太忙，已经好几个星期没回家了。", hsk: 5 },
+  { text: "这个问题比我们想象的复杂得多。", hsk: 5 },
+  { text: "随着科技的发展，人们的生活方式发生了很大的变化。", hsk: 5 },
+  { text: "老师让我们明天下午三点之前交作业。", hsk: 4 },
+  { text: "我打算下个月去上海出差，顺便看看老朋友。", hsk: 4 },
+  { text: "谢谢你在我最困难的时候帮助我。", hsk: 4 },
+  { text: "孩子应该从小养成读书的好习惯。", hsk: 5 },
+  { text: "这次考试的题目比我想象的容易一些。", hsk: 4 }
+];
+
+const ANSWER_TASKS = [
+  { question: "你平时喜欢做什么运动？为什么？",
+    keywords: ["运动","喜欢","因为","身体","健康"], time: 45 },
+  { question: "请介绍一下你最好的朋友。",
+    keywords: ["朋友","认识","性格","爱好","一起"], time: 45 },
+  { question: "你觉得学习汉语最难的地方是什么？",
+    keywords: ["汉语","难","发音","汉字","语法"], time: 45 },
+  { question: "请说说你理想中的工作是什么样的。",
+    keywords: ["工作","理想","喜欢","工资","兴趣"], time: 45 },
+  { question: "如果周末有时间，你一般会做什么？",
+    keywords: ["周末","一般","时间","休息","朋友"], time: 45 }
+];
+
+const PICTURE_TASKS = [
+  { image: "https://picsum.photos/id/1015/600/400", time: 120,
+    prompt: "描述图片中的场景，并谈谈你的看法。",
+    keywords: ["环境","人","风景","心情","应该","保护"] },
+  { image: "https://picsum.photos/id/1016/600/400", time: 120,
+    prompt: "根据图片讲一个小故事。",
+    keywords: ["早上","突然","然后","最后","结果"] },
+  { image: "https://picsum.photos/id/1018/600/400", time: 120,
+    prompt: "描述图片，说说它让你想到了什么。",
+    keywords: ["自然","安静","喜欢","感觉","生活"] }
+];
+
+const VOCAB = [
+  { word: "安排", pinyin: "ānpái", pos: "v.", meaning: "организовать, планировать",
+    example: "公司已经安排好了明天的会议。" },
+  { word: "保护", pinyin: "bǎohù", pos: "v.", meaning: "защищать",
+    example: "我们应该保护环境。" },
+  { word: "参与", pinyin: "cānyù", pos: "v.", meaning: "участвовать",
+    example: "很多学生参与了这次活动。" },
+  { word: "复杂", pinyin: "fùzá", pos: "adj.", meaning: "сложный",
+    example: "这个问题非常复杂。" },
+  { word: "坚持", pinyin: "jiānchí", pos: "v.", meaning: "настаивать, упорно делать",
+    example: "他每天坚持练习口语。" },
+  { word: "虽然", pinyin: "suīrán", pos: "conj.", meaning: "хотя",
+    example: "虽然天气很冷，但是大家还是坚持锻炼。" },
+  { word: "发展", pinyin: "fāzhǎn", pos: "v./n.", meaning: "развиваться, развитие",
+    example: "随着科技的发展，生活变得更方便。" },
+  { word: "适应", pinyin: "shìyìng", pos: "v.", meaning: "адаптироваться",
+    example: "我很快就适应了新的环境。" },
+  { word: "提高", pinyin: "tígāo", pos: "v.", meaning: "повышать",
+    example: "多听多说是提高口语的好方法。" },
+  { word: "经历", pinyin: "jīnglì", pos: "v./n.", meaning: "переживать, опыт",
+    example: "这次经历让我学到了很多。" },
+  { word: "影响", pinyin: "yǐngxiǎng", pos: "v./n.", meaning: "влиять, влияние",
+    example: "父母对孩子有很大的影响。" },
+  { word: "建议", pinyin: "jiànyì", pos: "v./n.", meaning: "предлагать, совет",
+    example: "我建议你多和中国人聊天。" },
+  { word: "经验", pinyin: "jīngyàn", pos: "n.", meaning: "опыт",
+    example: "他有很多教学经验。" },
+  { word: "处理", pinyin: "chǔlǐ", pos: "v.", meaning: "обрабатывать, решать",
+    example: "这件事我来处理。" },
+  { word: "态度", pinyin: "tàidù", pos: "n.", meaning: "отношение",
+    example: "他的工作态度很认真。" }
+];
+
+// ============ СОСТОЯНИЕ ============
+
+const state = {
+  repeatIdx: 0, answerIdx: 0, pictureIdx: 0, vocabIdx: 0,
+  recording: false, mediaRecorder: null, chunks: [],
+  recognition: null, currentRecognized: "",
+  timerEvent: null, timeLeft: 0, currentScreen: null,
+  asrAvailable: false
+};
+
+// ============ ПРОГРЕСС ============
+
+function loadProgress() {
+  try {
+    return JSON.parse(localStorage.getItem('hskk_progress') || '{"sessions":[],"vocab_mastered":[]}');
+  } catch { return { sessions: [], vocab_mastered: [] }; }
+}
+function saveProgress(p) {
+  localStorage.setItem('hskk_progress', JSON.stringify(p));
+}
+function addSession(kind, score) {
+  const p = loadProgress();
+  p.sessions.push({ kind, score, time: new Date().toISOString() });
+  saveProgress(p);
+}
+
+// ============ НАВИГАЦИЯ ============
+
+function go(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screen).classList.add('active');
+  document.querySelectorAll('.footer-nav button').forEach(b => b.classList.remove('active'));
+  const navBtn = document.getElementById('nav-' + screen);
+  if (navBtn) navBtn.classList.add('active');
+  state.currentScreen = screen;
+  window.scrollTo(0, 0);
+  if (screen === 'repeat') loadRepeat();
+  if (screen === 'answer') loadAnswer();
+  if (screen === 'picture') loadPicture();
+  if (screen === 'vocab') loadVocab();
+  if (screen === 'progress') renderProgress();
+}
+
+// ============ АУДИО (TTS через браузер) ============
+
+function speak(text, rate = 0.85) {
+  if (!('speechSynthesis' in window)) {
+    alert('Ваш браузер не поддерживает синтез речи. Используйте Chrome/Edge/Safari.');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN';
+  u.rate = rate;
+  const voices = window.speechSynthesis.getVoices();
+  const zhVoice = voices.find(v => v.lang.includes('zh'));
+  if (zhVoice) u.voice = zhVoice;
+  window.speechSynthesis.speak(u);
+}
+
+// ============ РАСПОЗНАВАНИЕ РЕЧИ ============
+
+function initRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    state.asrAvailable = false;
+    return false;
+  }
+  state.asrAvailable = true;
+  const rec = new SR();
+  rec.lang = 'zh-CN';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onresult = (e) => {
+    let finalText = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+    }
+    if (finalText) {
+      state.currentRecognized += finalText;
+      updateRecognitionDisplay();
+    }
+  };
+  rec.onerror = (e) => { console.warn('ASR error', e.error); };
+  state.recognition = rec;
+  return true;
+}
+
+function updateRecognitionDisplay() {
+  const box = document.getElementById(state.currentScreen + '-recognized');
+  if (box) {
+    box.classList.remove('hidden');
+    box.textContent = '📝 ' + (state.currentRecognized || '(пока ничего не распознано…)');
+  }
+}
+
+// ============ ЗАПИСЬ ГОЛОСА ============
+
+async function toggleRecording(screen) {
+  const btn = document.getElementById(screen + '-rec-btn');
+  if (!state.recording) {
+    // СТАРТ
+    state.currentRecognized = '';
+    state.currentScreen = screen;
+    const recBox = document.getElementById(screen + '-recognized');
+    if (recBox) recBox.classList.add('hidden');
+    const resultBox = document.getElementById(screen + '-result');
+    if (resultBox) resultBox.innerHTML = '';
+
+    // Проверка поддержки ASR
+    if (!state.asrAvailable) initRecognition();
+
+    try {
+      // Запрос микрофона
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // MediaRecorder — чтобы сохранить аудио (опционально, для прослушивания)
+      state.mediaRecorder = new MediaRecorder(stream);
+      state.chunks = [];
+      state.mediaRecorder.ondataavailable = e => state.chunks.push(e.data);
+      state.mediaRecorder.start();
+
+      // SpeechRecognition — для распознавания
+      if (state.asrAvailable && state.recognition) {
+        try { state.recognition.start(); } catch {}
+      }
+
+      state.recording = true;
+      btn.textContent = '⏹ Стоп';
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-warn');
+
+      // Таймер
+      const limit = getTimeLimit(screen);
+      startTimer(screen, limit);
+
+    } catch (err) {
+      alert('Не удалось получить доступ к микрофону.\n\n' + err.message +
+            '\n\nПроверьте:\n1. Разрешили ли вы доступ к микрофону\n2. HTTPS (или localhost) — на http:// микрофон блокируется');
+    }
+  } else {
+    // СТОП
+    state.recording = false;
+    stopTimer();
+    if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+      state.mediaRecorder.stop();
+      state.mediaRecorder.stream.getTracks().forEach(t => t.stop());
+    }
+    if (state.recognition) {
+      try { state.recognition.stop(); } catch {}
+    }
+    btn.textContent = '🎙 Записать';
+    btn.classList.remove('btn-warn');
+    btn.classList.add('btn-primary');
+
+    // Показать кнопку "Проверить"
+    setTimeout(() => {
+      updateRecognitionDisplay();
+      const checkBtn = document.getElementById(screen + '-check-btn');
+      if (checkBtn) checkBtn.classList.remove('hidden');
+    }, 1500); // даём ASR время на финальный результат
+  }
+}
+
+// ============ ТАЙМЕР ============
+
+function startTimer(screen, seconds) {
+  state.timeLeft = seconds;
+  const box = document.getElementById(screen + '-timer');
+  box.classList.remove('hidden');
+  box.classList.add('running');
+  const update = () => {
+    const m = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+    const s = String(state.timeLeft % 60).padStart(2, '0');
+    box.textContent = `⏱ ${m}:${s}`;
+    if (state.timeLeft <= 0) {
+      stopTimer();
+      if (state.recording) toggleRecording(screen);
+    }
+    state.timeLeft--;
+  };
+  update();
+  state.timerEvent = setInterval(update, 1000);
+}
+function stopTimer() {
+  if (state.timerEvent) clearInterval(state.timerEvent);
+  state.timerEvent = null;
+  document.querySelectorAll('.timer').forEach(t => t.classList.remove('running'));
+}
+function getTimeLimit(screen) {
+  if (screen === 'repeat') return 60;
+  if (screen === 'answer') return ANSWER_TASKS[state.answerIdx].time;
+  if (screen === 'picture') return PICTURE_TASKS[state.pictureIdx].time;
+  return 60;
+}
+
+// ============ ОЦЕНКА ============
+
+function charOverlap(reference, hypothesis) {
+  const ref = reference.replace(/[^\u4e00-\u9fff]/g, '');
+  const hyp = hypothesis.replace(/[^\u4e00-\u9fff]/g, '');
+  if (!ref) return { score: 0, missing: [] };
+  const refArr = [...ref];
+  let hit = 0;
+  const missing = [];
+  for (const c of refArr) {
+    if (hyp.includes(c)) hit++;
+    else missing.push(c);
+  }
+  return { score: hit / refArr.length, missing };
+}
+
+function keywordCoverage(keywords, hypothesis) {
+  const hits = keywords.filter(k => hypothesis.includes(k));
+  return { coverage: hits.length / Math.max(1, keywords.length), hits };
+}
+
+// ============ 听后重复 ============
+
+function loadRepeat() {
+  const t = REPEAT_TASKS[state.repeatIdx];
+  document.getElementById('repeat-progress').textContent = `Задание ${state.repeatIdx + 1} / ${REPEAT_TASKS.length}  ·  HSK ${t.hsk}`;
+  document.getElementById('repeat-text').textContent = t.text;
+  document.getElementById('repeat-result').innerHTML = '';
+  document.getElementById('repeat-recognized').classList.add('hidden');
+  document.getElementById('repeat-check-btn').classList.add('hidden');
+  document.getElementById('repeat-timer').classList.add('hidden');
+  state.currentRecognized = '';
+}
+function playRepeatAudio() {
+  speak(REPEAT_TASKS[state.repeatIdx].text);
+}
+function nextRepeat() {
+  state.repeatIdx = (state.repeatIdx + 1) % REPEAT_TASKS.length;
+  loadRepeat();
+}
+function checkRepeat() {
+  const t = REPEAT_TASKS[state.repeatIdx];
+  const recognized = state.currentRecognized;
+  if (!recognized) {
+    alert('Сначала запишите ответ.');
+    return;
+  }
+  const { score, missing } = charOverlap(t.text, recognized);
+  const pct = Math.round(score * 100);
+  let grade, cls;
+  if (pct >= 90) { grade = '优秀 · Отлично'; cls = 'excellent'; }
+  else if (pct >= 70) { grade = '良好 · Хорошо'; cls = 'good'; }
+  else if (pct >= 50) { grade = '及格 · Зачёт'; cls = 'good'; }
+  else { grade = '需要加强 · Повторить'; cls = 'bad'; }
+
+  const missingHtml = missing.length
+    ? `<div class="hint">Пропущенные иероглифы:</div>
+       <div>${[...new Set(missing)].map(c => `<span class="missing-chars">${c}</span>`).join('')}</div>`
+    : '';
+
+  document.getElementById('repeat-result').innerHTML = `
+    <div class="score ${cls}">${pct} / 100</div>
+    <div style="text-align:center;font-weight:600;margin-bottom:10px">${grade}</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="hint" style="margin-top:12px">Эталон:</div>
+    <div class="task-text zh" style="font-size:18px">${t.text}</div>
+    <div class="hint">Распознано:</div>
+    <div class="task-text zh" style="font-size:18px">${recognized}</div>
+    ${missingHtml}
+  `;
+  addSession('repeat', pct);
+}
+
+// ============ 听后回答 ============
+
+function loadAnswer() {
+  const t = ANSWER_TASKS[state.answerIdx];
+  document.getElementById('answer-progress').textContent = `Вопрос ${state.answerIdx + 1} / ${ANSWER_TASKS.length}`;
+  document.getElementById('answer-question').textContent = t.question;
+  document.getElementById('answer-keywords').textContent =
+    'Ключевые слова: ' + t.keywords.join('、') + '  ·  Рекомендуемое время: ' + t.time + ' сек';
+  document.getElementById('answer-result').innerHTML = '';
+  document.getElementById('answer-recognized').classList.add('hidden');
+  document.getElementById('answer-check-btn').classList.add('hidden');
+  document.getElementById('answer-timer').classList.add('hidden');
+  state.currentRecognized = '';
+}
+function playAnswerAudio() {
+  speak(ANSWER_TASKS[state.answerIdx].question, 0.9);
+}
+function nextAnswer() {
+  state.answerIdx = (state.answerIdx + 1) % ANSWER_TASKS.length;
+  loadAnswer();
+}
+function checkAnswer() {
+  const t = ANSWER_TASKS[state.answerIdx];
+  const recognized = state.currentRecognized;
+  if (!recognized) { alert('Сначала запишите ответ.'); return; }
+  const { coverage, hits } = keywordCoverage(t.keywords, recognized);
+  const missing = t.keywords.filter(k => !hits.includes(k));
+  const lengthOk = recognized.length >= 15;
+  const score = Math.round((0.5 * coverage + 0.25 * (lengthOk ? 1 : 0) + 0.25) * 100);
+  let cls = score >= 70 ? 'excellent' : score >= 50 ? 'good' : 'bad';
+
+  document.getElementById('answer-result').innerHTML = `
+    <div class="score ${cls}">${score} / 100</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${score}%"></div></div>
+    <div class="hint" style="margin-top:10px">Покрытие ключевых слов: <b>${Math.round(coverage * 100)}%</b></div>
+    <div>${hits.map(k => `<span class="info-badge">✓ ${k}</span>`).join('')}</div>
+    ${missing.length ? `<div class="hint">Не хватает:</div><div>${missing.map(k => `<span class="missing-chars">${k}</span>`).join('')}</div>` : ''}
+    <div class="hint" style="margin-top:10px">Ваш ответ:</div>
+    <div class="task-text zh" style="font-size:16px">${recognized}</div>
+  `;
+  addSession('answer', score);
+}
+
+// ============ 看图说话 ============
+
+function loadPicture() {
+  const t = PICTURE_TASKS[state.pictureIdx];
+  document.getElementById('picture-progress').textContent = `Картинка ${state.pictureIdx + 1} / ${PICTURE_TASKS.length}  ·  ${t.time} сек`;
+  const img = document.getElementById('picture-img');
+  img.src = t.image;
+  img.style.display = 'block';
+  document.getElementById('picture-prompt').textContent = t.prompt;
+  document.getElementById('picture-keywords').textContent = 'Ключевые слова: ' + t.keywords.join('、');
+  document.getElementById('picture-result').innerHTML = '';
+  document.getElementById('picture-recognized').classList.add('hidden');
+  document.getElementById('picture-check-btn').classList.add('hidden');
+  document.getElementById('picture-timer').classList.add('hidden');
+  state.currentRecognized = '';
+}
+function nextPicture() {
+  state.pictureIdx = (state.pictureIdx + 1) % PICTURE_TASKS.length;
+  loadPicture();
+}
+function checkPicture() {
+  const t = PICTURE_TASKS[state.pictureIdx];
+  const recognized = state.currentRecognized;
+  if (!recognized) { alert('Сначала запишите монолог.'); return; }
+  const { coverage, hits } = keywordCoverage(t.keywords, recognized);
+  const missing = t.keywords.filter(k => !hits.includes(k));
+  const lengthOk = recognized.length >= 40;
+  const score = Math.round((0.6 * coverage + 0.4 * (lengthOk ? 1 : 0)) * 100);
+  let cls = score >= 70 ? 'excellent' : score >= 50 ? 'good' : 'bad';
+
+  document.getElementById('picture-result').innerHTML = `
+    <div class="score ${cls}">${score} / 100</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${score}%"></div></div>
+    <div class="hint" style="margin-top:10px">Покрытие: <b>${Math.round(coverage * 100)}%</b></div>
+    <div>${hits.map(k => `<span class="info-badge">✓ ${k}</span>`).join('')}</div>
+    ${missing.length ? `<div class="hint">Не хватает:</div><div>${missing.map(k => `<span class="missing-chars">${k}</span>`).join('')}</div>` : ''}
+    <div class="hint" style="margin-top:10px">Ваш монолог:</div>
+    <div class="task-text zh" style="font-size:16px">${recognized}</div>
+  `;
+  addSession('picture', score);
+}
+
+// ============ 词汇 ============
+
+let vocabShown = false;
+function loadVocab() {
+  const w = VOCAB[state.vocabIdx];
+  document.getElementById('vocab-progress').textContent = `Слово ${state.vocabIdx + 1} / ${VOCAB.length}`;
+  document.getElementById('vocab-word').textContent = w.word;
+  document.getElementById('vocab-pinyin').textContent = w.pinyin + '  (' + w.pos + ')';
+  document.getElementById('vocab-detail').innerHTML =
+    `<b>${w.meaning}</b><br><br><i>例: ${w.example}</i>`;
+  document.getElementById('vocab-pinyin').classList.add('hidden');
+  document.getElementById('vocab-detail').classList.add('hidden');
+  document.getElementById('vocab-actions').classList.add('hidden');
+  document.getElementById('vocab-show-btn').classList.remove('hidden');
+  vocabShown = false;
+}
+function showVocab() {
+  document.getElementById('vocab-pinyin').classList.remove('hidden');
+  document.getElementById('vocab-detail').classList.remove('hidden');
+  document.getElementById('vocab-actions').classList.remove('hidden');
+  document.getElementById('vocab-show-btn').classList.add('hidden');
+  vocabShown = true;
+}
+function markVocab(known) {
+  const p = loadProgress();
+  const w = VOCAB[state.vocabIdx].word;
+  if (known && !p.vocab_mastered.includes(w)) p.vocab_mastered.push(w);
+  if (!known && p.vocab_mastered.includes(w)) p.vocab_mastered = p.vocab_mastered.filter(x => x !== w);
+  saveProgress(p);
+  state.vocabIdx = (state.vocabIdx + 1) % VOCAB.length;
+  loadVocab();
+}
+
+// ============ ПРОГРЕСС ============
+
+function renderProgress() {
+  const p = loadProgress();
+  const sessions = p.sessions || [];
+  const byKind = {};
+  for (const s of sessions) {
+    (byKind[s.kind] = byKind[s.kind] || []).push(s.score);
+  }
+  const kindNames = { repeat: '🔊 Повторение', answer: '❓ Ответы', picture: '🖼 Монолог' };
+  let statsHtml = `<div>Всего попыток: <b>${sessions.length}</b></div>`;
+  statsHtml += `<div>Выучено слов: <b>${(p.vocab_mastered || []).length} / ${VOCAB.length}</b></div>`;
+  document.getElementById('progress-stats').innerHTML = statsHtml;
+
+  let avgHtml = '';
+  if (Object.keys(byKind).length === 0) {
+    avgHtml = '<div class="hint">Пока нет данных. Пройди хоть одно задание!</div>';
+  } else {
+    for (const [kind, scores] of Object.entries(byKind)) {
+      const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+      avgHtml += `<div style="margin-bottom:10px">
+        <div>${kindNames[kind] || kind} — ${scores.length} попыток, средний балл <b>${avg}</b></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${avg}%"></div></div>
+      </div>`;
+    }
+  }
+  document.getElementById('progress-averages').innerHTML = avgHtml;
+
+  const hist = sessions.slice(-20).reverse();
+  if (hist.length === 0) {
+    document.getElementById('progress-history').innerHTML = '<div class="hint">Пока пусто.</div>';
+  } else {
+    document.getElementById('progress-history').innerHTML = hist.map(s => {
+      const d = new Date(s.time);
+      const dateStr = d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      return `<div class="row"><span>${kindNames[s.kind] || s.kind}</span><span><b>${s.score}</b> · ${dateStr}</span></div>`;
+    }).join('');
+  }
+}
+function resetProgress() {
+  if (confirm('Сбросить весь прогресс? Это необратимо.')) {
+    localStorage.removeItem('hskk_progress');
+    renderProgress();
+  }
+}
+
+// ============ СТАРТ ============
+
+window.addEventListener('load', () => {
+  initRecognition();
+  // Голоса TTS загружаются асинхронно
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => {};
+    window.speechSynthesis.getVoices();
+  }
+  go('menu');
+});
+</script>
+</body>
+</html>
